@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Detalle de Registro EMG</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 20px; }
+h2 { margin-bottom: 5px; }
+h3 { margin-top: 25px; }
+#infoRegistro p { margin: 2px 0; }
+#mensaje { margin: 10px 0; font-weight: bold; }
+#mensaje.error { color: red; }
+#mensaje.ok { color: green; }
+table { border-collapse: collapse; width: 100%; margin-top:10px; }
+th, td { border: 1px solid #999; padding: 6px; font-size: 13px; text-align: right; }
+th { background: #e8eef7; text-align: center; }
+a { display:inline-block; margin-top:15px; color:#1e4fa1; text-decoration:none; }
+canvas { max-width: 100%; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<h2>Detalle de Registro EMG</h2>
+<a href="listar_registros.html">← Volver al listado</a>
+
+<div id="mensaje"></div>
+
+<div id="infoRegistro"></div>
+
+<h3>Gráfica de señal EMG</h3>
+<canvas id="graficaEMG" height="120"></canvas>
+
+<h3>Valores de la señal</h3>
+<table>
+  <thead>
+    <tr>
+      <th>Tiempo</th>
+      <th>Valor</th>
+    </tr>
+  </thead>
+  <tbody id="tbodyValores">
+    <!-- Se llena desde JS -->
+  </tbody>
+</table>
+
+<a href="listar_registros.html">← Volver al listado</a>
+
+<!-- Chart.js desde CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+function getIdFromQuery() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('id');
+}
+
+async function cargarDetalle() {
+  const id = getIdFromQuery();
+  const mensaje = document.getElementById('mensaje');
+  const infoDiv = document.getElementById('infoRegistro');
+  const tbody = document.getElementById('tbodyValores');
+  const canvas = document.getElementById('graficaEMG');
+
+  mensaje.textContent = '';
+  mensaje.className = '';
+  infoDiv.innerHTML = '';
+  tbody.innerHTML = '';
+
+  if (!id) {
+    mensaje.textContent = 'Falta el parámetro id en la URL.';
+    mensaje.className = 'error';
+    return;
+  }
+
+  try {
+    const resp = await fetch('api_detalle_registro.php?id=' + encodeURIComponent(id));
+    const data = await resp.json();
+
+    if (!data.ok) {
+      mensaje.textContent = data.error || 'No se pudo obtener el detalle.';
+      mensaje.className = 'error';
+      return;
+    }
+
+    const reg = data.registro;
+    const valores = data.valores || [];
+
+    mensaje.textContent = 'Detalle cargado correctamente.';
+    mensaje.className = 'ok';
+
+    // Info general
+    infoDiv.innerHTML = `
+      <p><strong>ID Registro:</strong> ${reg.idregistroemg}</p>
+      <p><strong>Paciente:</strong> ${reg.nombre_paciente} ${reg.apellidos_paciente}</p>
+      <p><strong>Músculo:</strong> ${reg.nombre_musculo}</p>
+      <p><strong>RMS:</strong> ${reg.rms}</p>
+      <p><strong>Frecuencia:</strong> ${reg.frecuencia}</p>
+      <p><strong>Vpp:</strong> ${reg.vpp}</p>
+      <p><strong>Fecha:</strong> ${reg.fecha}</p>
+    `;
+
+    // Tabla de valores
+    if (valores.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="2" style="text-align:center;">No hay valores registrados para esta señal.</td></tr>';
+    } else {
+      valores.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${p.tiempo}</td>
+          <td>${p.valor}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Gráfica con Chart.js
+    if (valores.length > 0) {
+      const tiempos = valores.map(p => p.tiempo);
+      const datos   = valores.map(p => p.valor);
+
+      new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: tiempos,
+          datasets: [{
+            label: 'Valor EMG',
+            data: datos,
+            fill: false,
+            tension: 0.1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: true },
+            title: { display: false }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: 'Tiempo' }
+            },
+            y: {
+              title: { display: true, text: 'Valor' }
+            }
+          }
+        }
+      });
+    }
+
+  } catch (err) {
+    mensaje.textContent = 'Error de red o servidor: ' + err;
+    mensaje.className = 'error';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', cargarDetalle);
+</script>
+
+</body>
+</html>

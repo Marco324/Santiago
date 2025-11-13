@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Editar Registro EMG</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 20px; }
+h2 { margin-bottom: 5px; }
+label { display:block; margin-top:10px; font-weight:bold; }
+input { padding:6px; width:300px; max-width:100%; }
+button {
+    margin-top:15px;
+    background:#1e4fa1;
+    color:#fff;
+    border:none;
+    padding:8px 14px;
+    border-radius:4px;
+    cursor:pointer;
+}
+button:hover { background:#163a78; }
+a { display:inline-block; margin-top:15px; color:#1e4fa1; text-decoration:none; }
+#mensaje { margin-top:10px; font-weight:bold; }
+#mensaje.ok { color:green; }
+#mensaje.error { color:red; }
+#infoRegistro p { margin: 2px 0; }
+.small-hint { font-size:12px; color:#555; }
+</style>
+</head>
+<body>
+
+<h2>Editar Registro EMG</h2>
+<a href="listar_registros.html">← Volver al listado</a>
+
+<div id="mensaje"></div>
+
+<div id="infoRegistro"></div>
+
+<form id="formEditar">
+  <!-- ID hidden -->
+  <input type="hidden" name="idregistroemg" id="idregistroemg">
+
+  <label>RMS *</label>
+  <input type="number" step="0.0001" name="rms" id="rms" required>
+
+  <label>Frecuencia *</label>
+  <input type="number" step="0.0001" name="frecuencia" id="frecuencia" required>
+
+  <label>Vpp *</label>
+  <input type="number" step="0.0001" name="vpp" id="vpp" required>
+
+  <label>Fecha *</label>
+  <input type="datetime-local" name="fecha" id="fecha" required>
+  <div class="small-hint">Ej: 2025-11-08T18:30</div>
+
+  <button type="submit">Guardar cambios</button>
+</form>
+
+<a href="listar_registros.html">← Volver al listado</a>
+
+<script>
+function getIdFromQuery() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('id');
+}
+
+async function cargarDatos() {
+  const id = getIdFromQuery();
+  const mensaje = document.getElementById('mensaje');
+  const infoDiv = document.getElementById('infoRegistro');
+
+  mensaje.textContent = '';
+  mensaje.className = '';
+  infoDiv.innerHTML = '';
+
+  if (!id) {
+    mensaje.textContent = 'Falta el parámetro id en la URL.';
+    mensaje.className = 'error';
+    return;
+  }
+
+  try {
+    const resp = await fetch('api_detalle_registro.php?id=' + encodeURIComponent(id));
+    const data = await resp.json();
+
+    if (!data.ok) {
+      mensaje.textContent = data.error || 'No se pudo cargar el registro.';
+      mensaje.className = 'error';
+      return;
+    }
+
+    const reg = data.registro;
+
+    mensaje.textContent = 'Registro cargado correctamente.';
+    mensaje.className = 'ok';
+
+    // Info de solo lectura
+    infoDiv.innerHTML = `
+      <p><strong>ID Registro:</strong> ${reg.idregistroemg}</p>
+      <p><strong>Paciente:</strong> ${reg.nombre_paciente} ${reg.apellidos_paciente}</p>
+      <p><strong>Músculo:</strong> ${reg.nombre_musculo}</p>
+    `;
+
+    // Rellenar formulario
+    document.getElementById('idregistroemg').value = reg.idregistroemg;
+    document.getElementById('rms').value         = reg.rms;
+    document.getElementById('frecuencia').value  = reg.frecuencia;
+    document.getElementById('vpp').value         = reg.vpp;
+
+    // Convertir fecha MySQL ("YYYY-MM-DD HH:MM:SS") a datetime-local ("YYYY-MM-DDTHH:MM")
+    let fecha = reg.fecha; // p.ej. "2025-11-08 19:30:00"
+    if (fecha) {
+      fecha = fecha.replace(' ', 'T').slice(0,16);
+      document.getElementById('fecha').value = fecha;
+    }
+
+  } catch (err) {
+    mensaje.textContent = 'Error de red o servidor: ' + err;
+    mensaje.className = 'error';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', cargarDatos);
+
+// Manejo del submit (guardar cambios)
+const formEditar = document.getElementById('formEditar');
+const mensaje = document.getElementById('mensaje');
+
+formEditar.addEventListener('submit', async function(e) {
+  e.preventDefault();
+  mensaje.textContent = '';
+  mensaje.className = '';
+
+  try {
+    const formData = new FormData(formEditar);
+    const resp = await fetch('api_actualizar_registro.php', {
+      method: 'POST',
+      body: formData
+    });
+    const data = await resp.json();
+
+    if (data.ok) {
+      mensaje.textContent = data.msg || 'Registro actualizado correctamente.';
+      mensaje.className = 'ok';
+    } else {
+      mensaje.textContent = data.error || 'No se pudo actualizar el registro.';
+      mensaje.className = 'error';
+    }
+
+  } catch (err) {
+    mensaje.textContent = 'Error de red o servidor: ' + err;
+    mensaje.className = 'error';
+  }
+});
+</script>
+
+</body>
+</html>

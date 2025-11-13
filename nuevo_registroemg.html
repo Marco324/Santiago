@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Nuevo Registro EMG (Fetch + API)</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 20px; }
+label { display:block; margin-top:10px; font-weight:bold; }
+input, select { padding:6px; width:300px; max-width:100%; }
+button {
+    margin-top:15px;
+    background:#1e4fa1;
+    color:#fff;
+    border:none;
+    padding:8px 14px;
+    border-radius:4px;
+    cursor:pointer;
+}
+button:hover { background:#163a78; }
+a { display:inline-block; margin-top:15px; color:#1e4fa1; text-decoration:none; }
+#mensaje { margin-top:10px; font-weight:bold; }
+#mensaje.ok { color:green; }
+#mensaje.error { color:red; }
+.small-hint { font-size:12px; color:#555; }
+</style>
+</head>
+<body>
+
+<h2>Nuevo Registro EMG</h2>
+
+<form id="formRegistro">
+  <label>Paciente *</label>
+  <select name="idpaciente" id="idpaciente" required>
+    <option value="">Cargando pacientes...</option>
+  </select>
+
+  <label>Músculo *</label>
+  <select name="idmusculo" id="idmusculo" required>
+    <option value="">Cargando músculos...</option>
+  </select>
+
+  <label>RMS *</label>
+  <input type="number" step="0.0001" name="rms" required>
+
+  <label>Frecuencia *</label>
+  <input type="number" step="0.0001" name="frecuencia" required>
+
+  <label>Vpp *</label>
+  <input type="number" step="0.0001" name="vpp" required>
+
+  <label>Fecha de captura *</label>
+  <input type="datetime-local" name="fecha" required>
+  <div class="small-hint">Ej: 2025-10-24T18:30</div>
+
+  <button type="submit">Guardar Registro EMG</button>
+</form>
+
+<div id="mensaje"></div>
+
+<a href="listar_registros.html">← Volver al listado</a>
+
+<script>
+const selPaciente = document.getElementById('idpaciente');
+const selMusculo  = document.getElementById('idmusculo');
+const formReg     = document.getElementById('formRegistro');
+const mensaje     = document.getElementById('mensaje');
+
+async function cargarCatalogos() {
+  mensaje.textContent = '';
+  mensaje.className = '';
+
+  try {
+    const resp = await fetch('api_catalogos_registroemg.php');
+    const data = await resp.json();
+
+    if (!data.ok) {
+      mensaje.textContent = data.error || 'Error cargando catálogos.';
+      mensaje.className = 'error';
+      return;
+    }
+
+    // Llenar pacientes
+    selPaciente.innerHTML = '<option value="">Seleccione...</option>';
+    data.pacientes.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.idpaciente;
+      opt.textContent = `${p.apellidos}, ${p.nombre}`;
+      selPaciente.appendChild(opt);
+    });
+
+    // Llenar músculos
+    selMusculo.innerHTML = '<option value="">Seleccione...</option>';
+    data.musculos.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.idmusculo;
+      opt.textContent = m.nombre;
+      selMusculo.appendChild(opt);
+    });
+
+  } catch (err) {
+    mensaje.textContent = 'Error de red o servidor al cargar catálogos: ' + err;
+    mensaje.className = 'error';
+  }
+}
+
+formReg.addEventListener('submit', async function(e) {
+  e.preventDefault();
+  mensaje.textContent = '';
+  mensaje.className = '';
+
+  try {
+    const formData = new FormData(formReg);
+    const resp = await fetch('api_nuevo_registroemg.php', {
+      method: 'POST',
+      body: formData
+    });
+    const data = await resp.json();
+
+    if (data.ok) {
+      mensaje.textContent = data.msg || 'Registro EMG guardado correctamente.';
+      mensaje.className = 'ok';
+      formReg.reset();
+    } else {
+      mensaje.textContent = data.error || 'No se pudo guardar el registro EMG.';
+      mensaje.className = 'error';
+    }
+
+  } catch (err) {
+    mensaje.textContent = 'Error de red o servidor: ' + err;
+    mensaje.className = 'error';
+  }
+});
+
+document.addEventListener('DOMContentLoaded', cargarCatalogos);
+</script>
+
+</body>
+</html>

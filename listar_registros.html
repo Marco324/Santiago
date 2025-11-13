@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Registros EMG</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 20px; }
+table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+th, td { border: 1px solid #999; padding: 8px; text-align: left; font-size: 14px; }
+th { background: #e8eef7; }
+.actions { margin-bottom: 20px; }
+.actions a {
+    display: inline-block;
+    margin-right: 12px;
+    padding: 8px 12px;
+    background: #1e4fa1;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 4px;
+    font-size: 14px;
+}
+.actions a:hover { background: #163a78; }
+#mensajeError { color: red; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<h2>Registros EMG</h2>
+
+<div class="actions">
+  <a href="nuevo_paciente.html">+ Nuevo Paciente</a>
+  <a href="nuevo_registroemg.html">+ Nuevo Registro EMG</a>
+</div>
+
+<div id="mensajeError"></div>
+
+<table>
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Paciente</th>
+      <th>Músculo</th>
+      <th>RMS</th>
+      <th>Frecuencia</th>
+      <th>Vpp</th>
+      <th>Fecha</th>
+      <th>Detalle</th>
+      <th>Editar</th>
+    </tr>
+  </thead>
+  <tbody id="tbodyRegistros">
+    <!-- Aquí se llenan las filas desde JS -->
+  </tbody>
+</table>
+
+<script>
+async function cargarRegistros() {
+  const tbody = document.getElementById('tbodyRegistros');
+  const msgError = document.getElementById('mensajeError');
+  tbody.innerHTML = '';
+  msgError.textContent = '';
+
+  try {
+    const resp = await fetch('api_listar_registros.php');
+    const data = await resp.json();
+
+    if (!data.ok) {
+      msgError.textContent = data.error || 'Error desconocido al listar registros.';
+      return;
+    }
+
+    if (!data.data || data.data.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7">No hay registros EMG todavía.</td></tr>';
+      return;
+    }
+
+data.data.forEach(reg => {
+  const tr = document.createElement('tr');
+
+  tr.innerHTML = `
+    <td>${reg.idregistroemg}</td>
+    <td>${reg.nombre_paciente} ${reg.apellidos_paciente}</td>
+    <td>${reg.musculo}</td>
+    <td>${reg.rms}</td>
+    <td>${reg.frecuencia}</td>
+    <td>${reg.vpp}</td>
+    <td>${reg.fecha}</td>
+    <td><a href="detalle_registro.html?id=${reg.idregistroemg}">Ver detalle</a></td>
+    <td><a href="editar_registro.html?id=${reg.idregistroemg}">Editar</a></td>
+  `;
+
+  tbody.appendChild(tr);
+});
+
+
+  } catch (err) {
+    msgError.textContent = 'Error de red o del servidor: ' + err;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', cargarRegistros);
+</script>
+
+</body>
+</html>
+

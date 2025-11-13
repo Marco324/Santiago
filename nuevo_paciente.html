@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Nuevo Paciente (Fetch + API)</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 20px; }
+label { display:block; margin-top:10px; font-weight:bold; }
+input, select { padding:6px; width:300px; max-width:100%; }
+button {
+    margin-top:15px;
+    background:#1e4fa1;
+    color:#fff;
+    border:none;
+    padding:8px 14px;
+    border-radius:4px;
+    cursor:pointer;
+}
+button:hover { background:#163a78; }
+a { display:inline-block; margin-top:15px; color:#1e4fa1; text-decoration:none; }
+#mensaje { margin-top:10px; font-weight:bold; }
+#mensaje.ok { color:green; }
+#mensaje.error { color:red; }
+</style>
+</head>
+<body>
+
+<h2>Nuevo Paciente</h2>
+
+<form id="formPaciente">
+  <label>Nombre *</label>
+  <input type="text" name="nombre" required>
+
+  <label>Apellidos *</label>
+  <input type="text" name="apellidos" required>
+
+  <label>Categoría *</label>
+  <!-- Puedes ajustar los valores según tu tabla categoria -->
+  <select name="idcategoria" required>
+    <option value="">Seleccione...</option>
+    <option value="1">Infantil</option>
+    <option value="2">Adolescente</option>
+    <option value="3">Adulto</option>
+    <option value="4">Adulto mayor</option>
+  </select>
+
+  <label>Teléfono</label>
+  <input type="text" name="telefono" placeholder="555-123-4567">
+
+  <button type="submit">Guardar Paciente</button>
+</form>
+
+<div id="mensaje"></div>
+
+<a href="listar_registros.html">← Volver al listado</a>
+
+<script>
+const form = document.getElementById('formPaciente');
+const mensaje = document.getElementById('mensaje');
+
+form.addEventListener('submit', async function(e) {
+  e.preventDefault();
+  mensaje.textContent = '';
+  mensaje.className = '';
+
+  try {
+    const formData = new FormData(form);
+    const resp = await fetch('api_nuevo_paciente.php', {
+      method: 'POST',
+      body: formData
+    });
+    const data = await resp.json();
+
+    if (data.ok) {
+      mensaje.textContent = data.msg || 'Paciente guardado correctamente.';
+      mensaje.className = 'ok';
+      form.reset();
+    } else {
+      mensaje.textContent = data.error || 'No se pudo guardar el paciente.';
+      mensaje.className = 'error';
+    }
+
+  } catch (err) {
+    mensaje.textContent = 'Error de red o servidor: ' + err;
+    mensaje.className = 'error';
+  }
+});
+</script>
+
+</body>
+</html>
